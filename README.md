@@ -8,6 +8,16 @@
 | AgentRouter | 邮箱 + 密码 |
 | New API（访问令牌） | 访问令牌。站点要求时，启用必填 `New-Api-User` 并在账号中填写 |
 
+### anyrouter获取账号
+设置密码
+![img.png](img.png)
+登录用户名
+![img_1.png](img_1.png)
+
+### agentrouter获取账号
+绑定邮箱
+![img_2.png](img_2.png)
+
 ## 项目简介
 
 Go 提供 Web 服务和调度，HTML 页面用于管理站点和签到账号。SQLite 保存账号、额度、签到结果、时间表和通知设置。面板使用一个管理员账号。

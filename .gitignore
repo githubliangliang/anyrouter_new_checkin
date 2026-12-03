@@ -5,3 +5,5 @@
 /.env
 /deploy/service.env
 /deploy/release-vps.local.sh
+
+.idea
