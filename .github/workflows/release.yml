@@ -1,0 +1,68 @@
+name: Build release packages
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build Debian and Windows packages
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          dist="$RUNNER_TEMP/dist"
+          mkdir -p "$dist"
+
+          for arch in amd64 arm64; do
+            package_dir="$RUNNER_TEMP/new-checkin-$arch"
+            mkdir -p "$package_dir/DEBIAN" "$package_dir/usr/bin"
+            GOOS=linux GOARCH="$arch" go build -trimpath -o "$package_dir/usr/bin/new_checkin" .
+            cat > "$package_dir/DEBIAN/control" <<EOF
+          Package: new-checkin
+          Version: $version
+          Architecture: $arch
+          Maintainer: githubliangliang <37006758+githubliangliang@users.noreply.github.com>
+          Section: utils
+          Priority: optional
+          Description: Web panel for scheduled check-ins
+          EOF
+            dpkg-deb --root-owner-group --build "$package_dir" "$dist/new-checkin_${version}_${arch}.deb"
+          done
+
+          GOOS=windows GOARCH=amd64 go build -trimpath -o "$dist/new_checkin_${version}_windows_amd64.exe" .
+
+      - name: Publish release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          assets=("$RUNNER_TEMP"/dist/*.deb "$RUNNER_TEMP"/dist/*.exe)
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            gh release create "$tag" "${assets[@]}" --verify-tag --generate-notes
+          fi

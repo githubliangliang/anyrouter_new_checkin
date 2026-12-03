@@ -26,6 +26,17 @@ go run .
 
 打开 `http://127.0.0.1:8080`，用默认用户名 `admin` 和刚才设置的密码登录。本地数据库默认是当前工作目录的 `checkin.sqlite3`。面板只监听回环 IP，公网访问由 HTTPS 反向代理或 Tunnel 提供。
 
+## 下载与发布
+
+[GitHub Releases](https://github.com/githubliangliang/new_checkin/releases) 提供 Debian/Ubuntu 的 AMD64 和 ARM64 `.deb`，以及 Windows x64 的 `.exe`。安装 `.deb` 后可运行 `new_checkin`。运行前需设置 `CHECKIN_ADMIN_PASSWORD`，密码签到仍需要 Chrome 或 Chromium。
+
+推送形如 `v0.0.1` 的版本标签，GitHub Actions 会自动构建并将安装包上传到对应的 Release。
+
+```bash
+git tag v0.0.1
+git push origin v0.0.1
+```
+
 ## 面板功能
 
 ### 站点与账号
