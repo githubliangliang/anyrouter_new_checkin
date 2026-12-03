@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>站点配置 · 签到面板</title>
+  {{template "panel-assets"}}
+</head>
+<body class="panel-shell">
+  {{template "panel-sidebar" "sites"}}
+  <main class="dashboard">
+    {{if .Error}}<p class="feedback error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Notice}}<p class="feedback" role="status">{{.Notice}}</p>{{end}}
+    <section class="card table-card" aria-labelledby="site-heading">
+      <div class="section-header"><h2 id="site-heading">站点配置</h2><a href="/sites#site-editor">添加站点</a></div>
+      <div class="table-wrap" role="region" aria-labelledby="site-heading" tabindex="0">
+        <table class="record-table sites-table">
+          <thead><tr><th scope="col">站点名称</th><th scope="col">基础地址</th><th scope="col">签到类型</th><th scope="col">操作</th></tr></thead>
+          <tbody>
+            {{range .Sites}}
+            <tr>
+              <th scope="row">{{.Name}}</th>
+              <td>{{.URL}}</td>
+              <td>{{profileName .Profile}}</td>
+              <td>
+                <div class="row-actions">
+                  <a href="/sites?edit={{.ID}}#site-editor">编辑</a>
+                  <form method="post" action="/sites/{{.ID}}/delete"><button type="submit" class="danger">删除</button></form>
+                </div>
+              </td>
+            </tr>
+            {{else}}
+            <tr><td colspan="4" class="empty-cell muted">暂无站点</td></tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card" id="site-editor">
+      <h2>{{if .Form.ID}}编辑站点{{else}}添加站点{{end}}</h2>
+      <form method="post" action="{{if .Form.ID}}/sites/{{.Form.ID}}/edit{{else}}/sites{{end}}" class="form">
+        <div class="fields">
+          <label>站点名称<input name="name" value="{{.Form.Name}}" maxlength="80" required></label>
+          <label>基础地址<input type="url" name="url" value="{{.Form.URL}}" placeholder="https://api.example.com" required></label>
+        </div>
+        {{if .Form.ID}}<p class="muted">保存后，此站点下的账号下次签到会请求新地址。</p>{{end}}
+        {{if .Form.ID}}
+          <p>签到类型 <strong>{{profileName .Form.Profile}}</strong></p>
+        {{else}}
+          <label>签到类型<select name="profile">
+            <option value="token" {{if eq .Form.Profile "token"}}selected{{end}}>New API（访问令牌）</option>
+            <option value="anyrouter" {{if eq .Form.Profile "anyrouter"}}selected{{end}}>AnyRouter</option>
+            <option value="agentrouter" {{if eq .Form.Profile "agentrouter"}}selected{{end}}>AgentRouter</option>
+          </select></label>
+        {{end}}
+        {{if or (not .Form.ID) (eq .Form.Profile "anyrouter" "token")}}
+          <label class="checkbox"><input type="checkbox" name="require_api_user" value="1" {{if .Form.RequireAPIUser}}checked{{end}}>使用访问令牌时必填 New-Api-User</label>
+        {{end}}
+        <div class="inline-form">
+          <button type="submit" class="primary">保存站点</button>
+          {{if .Form.ID}}<a href="/sites">取消</a>{{end}}
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>账号列表 · 签到面板</title>
+  {{template "panel-assets"}}
+  <script src="/static/forms.js" defer></script>
+</head>
+<body class="panel-shell">
+  {{template "panel-sidebar" "accounts"}}
+  <main class="dashboard">
+    {{if .Error}}<p class="feedback error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Notice}}<p class="feedback" role="status">{{.Notice}}</p>{{end}}
+    <section class="card table-card" aria-labelledby="account-heading">
+      <div class="section-header">
+        <h2 id="account-heading">签到账号 <span class="count">{{len .Accounts}}</span></h2>
+        {{if .Accounts}}
+          <form method="post" action="/accounts/checkin" id="batch-checkin" class="inline-form batch-actions">
+            <label class="checkbox"><input type="checkbox" data-select-all>全选</label>
+            <span class="muted" data-selected-count aria-live="polite"></span>
+            <button type="submit">批量签到</button>
+          </form>
+        {{end}}
+      </div>
+      <table class="record-table account-table" role="table">
+        <thead>
+          <tr>
+            <th scope="col">账号名称</th>
+            <th scope="col">站点</th>
+            <th scope="col">当前额度</th>
+            <th scope="col">签到获取额度</th>
+            <th scope="col">最近签到</th>
+            <th scope="col" class="actions-heading">
+              <div class="column-actions"><span>操作</span>{{if .Sites}}<button type="button" class="primary" data-edit-account>添加账号</button>{{else}}<a href="/sites">添加站点</a>{{end}}</div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Accounts}}
+          <tr id="account-{{.ID}}">
+            <th scope="row" class="account-name">
+              <label class="checkbox">
+                <input type="checkbox" name="account_id" value="{{.ID}}" form="batch-checkin" aria-label="选择 {{.Name}}">
+                <span>{{.Name}}</span>
+              </label>
+              <p class="muted">{{if .Enabled}}已启用{{else}}已停用{{end}}</p>
+            </th>
+            <td class="account-site">
+              {{if .SiteURL}}<a href="{{.SiteURL}}" target="_blank" rel="noopener noreferrer">{{.SiteName}}</a>{{else}}{{.SiteName}}{{end}}
+              <p class="muted">{{modeName .Mode}} · {{if .UseProxy}}代理{{else}}直连{{end}}</p>
+            </td>
+            <td class="account-quota">
+              <span class="quota-label muted">当前额度</span>
+              {{if .QuotaPoints}}
+                <strong class="quota-value">{{quota .QuotaPoints}}</strong>
+                <p class="muted quota-time">更新于 {{stamp .QuotaUpdatedAt}}</p>
+              {{else}}
+                <span class="muted">待查询</span>
+              {{end}}
+            </td>
+            <td class="account-quota account-reward">
+              <span class="quota-label muted">签到获取额度</span>
+              {{if .RewardPoints}}
+                <strong class="quota-value">{{quota .RewardPoints}}</strong>
+                <p class="muted">记录于 {{stamp .RewardAt}}</p>
+              {{else}}
+                <span class="muted">暂无记录</span>
+              {{end}}
+            </td>
+            <td class="account-result">
+              {{if .LastRun}}
+                <p class="result {{.Status}}">{{.Message}}</p>
+                <p class="muted">{{stamp .LastRun}} · {{triggerName .Trigger}}</p>
+              {{else}}
+                <p class="muted">暂无签到记录</p>
+              {{end}}
+            </td>
+            <td class="account-ops">
+              <div class="row-actions">
+                <form method="post" action="/accounts/{{.ID}}/checkin" data-checkin>
+                  <button type="submit">签到</button>
+                </form>
+                <form method="post" action="/accounts/{{.ID}}/enabled">
+                  {{if .Enabled}}
+                    <button type="submit" name="enabled" value="0">停用</button>
+                  {{else}}
+                    <button type="submit" name="enabled" value="1">启用</button>
+                  {{end}}
+                </form>
+                <button type="button" data-edit-account="/accounts/{{.ID}}/edit" data-account-name="{{.Name}}" data-site="{{.Site}}" data-mode="{{.Mode}}" data-email="{{.Login}}" data-api-user="{{.APIUser}}" data-use-proxy="{{.UseProxy}}">编辑</button>
+                <button type="button" class="danger" data-delete-account="/accounts/{{.ID}}/delete" data-account-name="{{.Name}}">删除</button>
+              </div>
+            </td>
+          </tr>
+          {{else}}
+          <tr><td colspan="6" class="empty-cell muted">暂无签到账号</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card schedule-card">
+      <h2>自动签到</h2>
+      <form method="post" action="/schedule" class="inline-form">
+        <label class="checkbox"><input type="checkbox" name="enabled" value="1" {{if .Schedule.Enabled}}checked{{end}}>每日为已启用的账号签到</label>
+        <label for="schedule-clock">执行时间（北京时间）</label>
+        <input type="time" name="clock" id="schedule-clock" value="{{.Schedule.Clock}}" required>
+        <button type="submit">保存设置</button>
+      </form>
+      {{if .Schedule.Enabled}}
+        <p class="schedule-status">下次执行 <strong>{{stamp .Schedule.NextRun}}</strong></p>
+      {{end}}
+      <section class="notification-settings" id="notification" aria-labelledby="notification-title">
+        <h3 id="notification-title">钉钉机器人</h3>
+        <p class="muted">{{if .NotifyConfigured}}已配置。{{end}}自动签到或批量签到结束后发送一条汇总。</p>
+        <form method="post" action="/notifications" class="form">
+          <div class="fields">
+            <label>Webhook<input type="password" name="webhook" autocomplete="new-password" spellcheck="false" placeholder="https://oapi.dingtalk.com/robot/send?access_token=…" required></label>
+            <label>加签密钥（可选）<input type="password" name="secret" autocomplete="new-password" spellcheck="false"></label>
+          </div>
+          <div class="inline-form">
+            <button type="submit">保存通知设置</button>
+            {{if .NotifyConfigured}}<button type="submit" name="action" value="clear" formnovalidate>关闭通知</button>{{end}}
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <section class="card" id="proxy" aria-labelledby="proxy-heading">
+      <h2 id="proxy-heading">代理设置</h2>
+      {{if .ProxyEndpoint}}
+        <p class="proxy-status muted">当前代理 <strong>{{.ProxyEndpoint}}</strong></p>
+      {{else}}
+        <p class="proxy-status muted">未配置代理</p>
+      {{end}}
+      <form method="post" action="/proxy" class="inline-form proxy-form">
+        <label for="proxy-address">代理地址</label>
+        <input type="url" name="proxy_url" id="proxy-address" placeholder="http://127.0.0.1:7890" autocomplete="off" spellcheck="false" required>
+        <button type="submit">保存代理</button>
+        {{if .ProxyEndpoint}}<button type="submit" name="action" value="clear" formnovalidate>清除代理</button>{{end}}
+      </form>
+    </section>
+  </main>
+
+  <dialog class="panel-dialog" id="account-dialog" aria-labelledby="account-dialog-title" {{if .FormError}}data-reopen{{end}}>
+    <h2 id="account-dialog-title">{{if .Form.ID}}编辑账号{{else}}添加账号{{end}}</h2>
+    <form method="post" action="{{if .Form.ID}}/accounts/{{.Form.ID}}/edit{{else}}/accounts{{end}}" class="form" data-editing="{{if .Form.ID}}true{{else}}false{{end}}" data-mode="{{.Form.Mode}}">
+      {{if .FormError}}<p class="feedback error" data-account-error role="alert">{{.FormError}}</p>{{end}}
+      <label>账号名称<input name="name" value="{{.Form.Name}}" maxlength="80" required autofocus></label>
+      <div class="fields">
+        <div class="form-field">
+          <label for="account-site">站点</label>
+          <select name="site" id="account-site">{{range .Sites}}<option value="{{.ID}}" data-profile="{{.Profile}}" data-require-api-user="{{.RequireAPIUser}}" {{if eq .ID $.Form.Site}}selected{{end}}>{{.Name}}</option>{{end}}</select>
+        </div>
+        <div class="form-field" data-mode-field>
+          <label for="account-mode">登录方式</label>
+          <select name="mode" id="account-mode">
+            <option value="password" {{if eq .Form.Mode "password"}}selected{{end}}>账号密码</option>
+            <option value="token" {{if eq .Form.Mode "token"}}selected{{end}}>访问令牌</option>
+            <option value="cookie" {{if eq .Form.Mode "cookie"}}selected{{end}} hidden disabled>Session Cookie</option>
+          </select>
+        </div>
+      </div>
+      <label data-email-field><span data-login-label>邮箱</span><input type="text" name="email" value="{{.Form.Login}}" maxlength="320" autocomplete="off"></label>
+      <label data-user-field hidden>New-Api-User<input name="api_user" value="{{.Form.APIUser}}" maxlength="100" autocomplete="off"></label>
+      <label><span data-secret-label>密码</span><input type="password" name="secret" maxlength="12288" autocomplete="new-password" aria-describedby="account-hint"></label>
+      <p id="account-hint" class="muted" hidden></p>
+      <label class="checkbox"><input type="checkbox" name="use_proxy" value="1" {{if .Form.UseProxy}}checked{{end}}>启用代理</label>
+      <div class="dialog-actions">
+        <button type="button" data-close-dialog>取消</button>
+        <button type="submit" class="primary" data-submit-account>{{if .Form.ID}}保存修改{{else}}添加账号{{end}}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="panel-dialog confirm-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-message">
+    <h2 id="delete-dialog-title">删除账号</h2>
+    <p id="delete-dialog-message">删除「<strong data-delete-name></strong>」后，该账号将停止自动签到，已有日志会保留至到期。</p>
+    <form method="post" class="dialog-actions">
+      <button type="button" data-close-dialog autofocus>取消</button>
+      <button type="submit" class="danger-fill">确认删除</button>
+    </form>
+  </dialog>
+</body>
+</html>

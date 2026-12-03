@@ -1,0 +1,7 @@
+/checkin.sqlite3*
+/new_checkin
+/new_checkin.next
+/accounts.json*
+/.env
+/deploy/service.env
+/deploy/release-vps.local.sh

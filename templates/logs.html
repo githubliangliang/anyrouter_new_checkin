@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>签到日志 · 签到面板</title>
+  {{template "panel-assets"}}
+</head>
+<body class="panel-shell">
+  {{template "panel-sidebar" "logs"}}
+  <main class="dashboard">
+    {{if .Error}}<p class="feedback error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Saved}}<p class="feedback" role="status">日志保留设置已保存</p>{{end}}
+    <section class="card table-card" aria-labelledby="logs-heading">
+      <div class="section-header log-header">
+        <h2 id="logs-heading">签到日志</h2>
+        <form method="post" action="/logs/retention" class="log-settings">
+          <div class="inline-form">
+            <label for="retention-days">日志保留天数</label>
+            <input type="number" name="days" id="retention-days" min="0" step="1" inputmode="numeric" value="{{.Days}}" aria-describedby="retention-hint" required>
+            <button type="submit">保存</button>
+          </div>
+          <p class="muted" id="retention-hint">填 0 永久保留。缩短时间会立即清理已到期的日志。</p>
+        </form>
+      </div>
+      <div class="table-wrap" role="region" aria-labelledby="logs-heading" tabindex="0">
+        <table class="record-table logs-table">
+          <thead>
+            <tr>
+              <th scope="col">时间（北京时间）</th>
+              <th scope="col">账号名称</th>
+              <th scope="col">站点</th>
+              <th scope="col">触发方式</th>
+              <th scope="col">结果</th>
+              <th scope="col">详情</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Entries}}
+            <tr>
+              <td class="log-time">{{logStamp .RunAt}}</td>
+              <th scope="row">{{.AccountName}}</th>
+              <td class="log-site">{{.SiteName}}</td>
+              <td><span class="log-trigger">{{triggerName .Trigger}}</span></td>
+              <td><span class="log-badge {{.Status}}">{{statusName .Status}}</span></td>
+              <td>{{.Message}}</td>
+            </tr>
+            {{else}}
+            <tr><td colspan="6" class="empty-cell muted">暂无签到日志</td></tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{if or .Previous .Next}}
+      <nav class="pagination" aria-label="日志分页">
+        {{if .Previous}}<a href="/logs?page={{.Previous}}">上一页</a>{{end}}
+        <span>第 {{.Page}} 页</span>
+        {{if .Next}}<a href="/logs?page={{.Next}}">下一页</a>{{end}}
+      </nav>
+      {{end}}
+    </section>
+  </main>
+</body>
+</html>

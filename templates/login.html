@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 签到面板</title>
+  {{template "panel-assets"}}
+</head>
+<body class="login-page">
+  <main class="card login-card">
+    <div class="login-heading">
+      <h1>签到面板</h1>
+      {{template "theme-picker"}}
+    </div>
+    {{if .}}<p class="feedback error" role="alert">{{.}}</p>{{end}}
+    <form method="post" action="/login" class="form">
+      <label>用户名<input name="username" autocomplete="username" required autofocus></label>
+      <label>密码<input type="password" name="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primary">登录</button>
+    </form>
+  </main>
+</body>
+</html>

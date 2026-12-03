@@ -1,0 +1,9 @@
+tunnel: replace-with-tunnel-id
+credentials-file: /etc/cloudflared/tunnel.json
+
+ingress:
+  - hostname: checkin.example.com
+    service: http://127.0.0.1:8080
+    originRequest:
+      httpHostHeader: checkin.example.com
+  - service: http_status:404

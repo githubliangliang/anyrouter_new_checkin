@@ -1,0 +1,26 @@
+{{define "panel-assets"}}
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+{{end}}
+
+{{define "theme-picker"}}
+<div class="theme-picker" role="group" aria-label="主题" hidden>
+  <button type="button" data-theme-choice="light" aria-pressed="false">亮色</button>
+  <button type="button" data-theme-choice="dark" aria-pressed="false">暗色</button>
+</div>
+{{end}}
+
+{{define "panel-sidebar"}}
+<aside class="panel-sidebar">
+  <a class="panel-brand" href="/">签到面板</a>
+  <nav class="panel-nav" aria-label="主导航">
+    <a href="/" {{if eq . "accounts"}}aria-current="page"{{end}}>账号列表</a>
+    <a href="/sites" {{if eq . "sites"}}aria-current="page"{{end}}>站点配置</a>
+    <a href="/logs" {{if eq . "logs"}}aria-current="page"{{end}}>签到日志</a>
+  </nav>
+  <div class="sidebar-actions">
+    {{template "theme-picker"}}
+    <form method="post" action="/logout"><button type="submit">退出登录</button></form>
+  </div>
+</aside>
+{{end}}
