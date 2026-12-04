@@ -37,7 +37,7 @@ go run .
 
 ### 下载安装包
 
-[GitHub Releases](https://github.com/githubliangliang/new_checkin/releases) 提供 Debian/Ubuntu（AMD64 / ARM64）`.deb` 与 Windows x64 `.exe`。启动前需设置 `CHECKIN_ADMIN_PASSWORD`。
+[GitHub Releases](https://github.com/githubliangliang/anyrouter_new_checkin/releases) 提供 Debian/Ubuntu（AMD64 / ARM64）`.deb` 与 Windows x64 `.exe`。启动前需设置 `CHECKIN_ADMIN_PASSWORD`。
 
 ## 面板功能
 
@@ -68,7 +68,7 @@ go run .
 将以下提示词发给支持终端操作的 AI 助手（Claude Code、Codex、Cursor、Antigravity 等）：
 
 ```text
-请帮我安装并部署 new_checkin（https://github.com/githubliangliang/new_checkin）：
+请帮我安装并部署 new_checkin（https://github.com/githubliangliang/anyrouter_new_checkin）：
 
 1. 先检查当前系统、架构与权限，询问我要「本地运行」还是「Linux VPS 公网部署」（VPS 需确认访问域名及是否启用 Cloudflare Access）。
 2. 如需签到 AnyRouter / AgentRouter，安装 Chrome 或 Chromium 并验证服务用户可无头启动；非默认路径时配置 CHECKIN_CHROME_PATH。
