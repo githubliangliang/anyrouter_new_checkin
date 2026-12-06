@@ -10,12 +10,25 @@ Go + SQLite 单二进制 Web 签到面板，用于管理多站点账号、定时
 | AgentRouter | 邮箱 + 密码（需浏览器） |
 | New API（访问令牌） | 访问令牌；站点要求时勾选并填写 `New-Api-User` |
 
-### AnyRouter 获取账号
+### AnyRouter 账号配置
+
+`anyrouter.top` 自动签到只支持用站点用户名或邮箱加密码登录。请先在站点设置密码，再在面板选择「账号密码」并填写登录信息。面板中的访问令牌选项兼容其他 New API 站点。
+
+AnyRouter 的边缘安全防护会拦截直接发出的 HTTP 令牌签到请求，已观察到 Tengine 响应头 `X-Tengine-Error: denied by http_custom`。边缘安全加速（ESA，Edge Security Acceleration）可在边缘节点使用 Web 应用防火墙（WAF，Web Application Firewall）和自定义防护规则过滤 HTTP 请求。[阿里云 ESA WAF 文档](https://www.alibabacloud.com/help/zh/edge-security-acceleration/esa/user-guide/waf-overview/)
+
 设置密码：
 ![img.png](img.png)
 
 登录用户名：
 ![img_1.png](img_1.png)
+
+### AnyRouter 自动签到流程
+
+1. 程序在运行面板的机器上启动无头 Chrome 或 Chromium，打开 AnyRouter 的 `/sign-in` 页面，填写账号和密码并提交网页登录表单。
+2. 登录成功后，程序在同一个浏览器会话中查询当天的签到状态和当前余额。如果站点确认当天已签到，程序会跳过提交，否则向 `/api/user/checkin` 发起签到请求。
+3. 签到后刷新余额并记录奖励。站点返回临时访问令牌时，签到成功或确认当天已签到后会尝试登出，随后关闭浏览器。
+
+遇到人机验证、二次验证或站点安全策略拦截时，程序会提示前往 AnyRouter 网页处理。
 
 ### AgentRouter 获取账号
 绑定邮箱：
@@ -25,7 +38,7 @@ Go + SQLite 单二进制 Web 签到面板，用于管理多站点账号、定时
 
 ### 本地运行
 
-需要 Go 1.25+；密码模式依赖 Chrome 或 Chromium（可用 `CHECKIN_CHROME_PATH` 指定路径），访问令牌模式直接走 HTTP。
+需要 Go 1.25+。密码模式依赖 Chrome 或 Chromium，可用 `CHECKIN_CHROME_PATH` 指定路径。普通 New API 站点的访问令牌模式直接走 HTTP。
 
 ```bash
 read -rsp '管理员密码: ' CHECKIN_ADMIN_PASSWORD
